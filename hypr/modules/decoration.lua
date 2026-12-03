@@ -1,8 +1,8 @@
 hl.config (
     {
         decoration = {
-            rounding = 18,
-            dim_inactive = true,
+            rounding = 0,
+            dim_inactive = false,
             dim_strength = 0.25,
             shadow = {
                 color = "rgba(00000040)",

@@ -1,0 +1,7 @@
+icy-br = 320
+icy-description = DJ-mixed blend of modern and classic rock, electronica, world music, and more. Always 100% commercial-free
+icy-genre = Eclectic
+icy-name = Radio Paradise (320k aac)
+icy-pub = 1
+icy-title = Bombino - Amidinine
+icy-url = https://radioparadise.com

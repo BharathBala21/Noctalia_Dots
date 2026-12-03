@@ -1,9 +1,9 @@
 hl.config({
   general = {
     layout = "scrolling",
-    gaps_in = 10,
-    gaps_out = {top=10,bottom=30,left=30,right=30},
-    border_size = 0,
+    gaps_in = 5,
+    gaps_out = {top=10,bottom=0,left=10,right=0},
+    border_size = 2,
 
   },
 

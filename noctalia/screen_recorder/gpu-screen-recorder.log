@@ -1,0 +1,12 @@
+=== gpu-screen-recorder recording 2026-12-02 23:17:44 ===
+gsr warning: option -region is deprecated, use -w with region directly instead, for example: -w 793x797+454+353
+gsr info: the monitor "eDP-1" is connected to /dev/dri/card1, capturing and encoding on that gpu
+gsr info: gsr_kms_client_init: setting up connection to /usr/bin/gsr-kms-server
+gsr info: gsr_kms_client_init: waiting for server to connect
+kms server info: connecting to the client
+gsr info: gsr_kms_client_init: server connected
+gsr info: replacing file-backed unix domain socket with socketpair
+kms server info: connected to the client
+gsr info: using socketpair
+[h264_vaapi @ 0x5639c70bd1c0] ignoring invalid SAR: 0/0
+/home/pirate/Videos/Recordings/recording_20261202_231744.mp4

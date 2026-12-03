@@ -1,0 +1,262 @@
+config_version = 20
+
+[bar]
+order = [ "default", "soemthing" ]
+
+    [bar.default]
+    background_opacity = 0.78
+    border_width = 0.0
+    capsule = false
+    center = [ "clock", "dots" ]
+    compositor_blur = true
+    concave_edge_corners = true
+    contact_shadow = false
+    end = [ "group:g1", "bar_2", "tray", "notifications", "volume", "brightness", "battery" ]
+    font_family = "Segoe UI"
+    font_scale = 0.95
+    font_weight = 500
+    hover_highlight = true
+    margin_edge = 0
+    margin_ends = 8
+    padding = 12
+    position = "top"
+    radius = 10
+    radius_bottom_left = 10
+    radius_bottom_right = 10
+    radius_top_left = 0
+    radius_top_right = 0
+    shadow = true
+    start = [ "launcher", "workspaces", "wallpaper", "widget" ]
+    thickness = 30
+    widget_spacing = 8
+
+        [bar.default.dead_zone.actions]
+        scroll_down = "exec umbriel msg window-focus-right"
+        scroll_up = "exec umbriel msg window-focus-left"
+
+        [[bar.default.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border_width = 1.0
+        enabled = true
+        fill = "surface_container"
+        id = "g1"
+        members = [ "special-workspaces", "media" ]
+        opacity = 1.0
+        padding = 6.0
+
+    [bar.soemthing]
+    enabled = false
+
+[bluetooth]
+connect_when_enabled = true
+
+[desktop_widgets]
+enabled = false
+schema_version = 2
+widget_order = []
+
+    [desktop_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [desktop_widgets.widget]
+
+[dock]
+enabled = true
+position = "right"
+reserve_space = false
+smart_auto_hide = true
+
+[hot_corners]
+enabled = true
+
+    [hot_corners.top_left]
+    action = "command"
+    command = "hyprctl dispatch 'hl.plugin.scrolloverview.overview(\"toggle all\")'"
+
+[idle]
+behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
+
+    [idle.behavior.lock]
+    action = "lock"
+    enabled = true
+    timeout = 300.0
+
+    [idle.behavior.lock-and-suspend]
+    action = "lock_and_suspend"
+    enabled = true
+    timeout = 900.0
+
+    [idle.behavior.screen-off]
+    action = "screen_off"
+    enabled = true
+    timeout = 400.0
+
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+widget_order = [ "lockscreen-login-box@eDP-1" ]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.000244140625
+    cy = 1018.0001831054688
+    output = "eDP-1"
+    placement_height = 1200.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[osd.kinds]
+keyboard_backlight = false
+privacy = false
+
+[plugins]
+enabled = [
+    "noctalia/screen_recorder",
+    "omerfuyar/plugin-hub",
+    "noctalia/notes",
+    "jamesfeeder/special-workspaces",
+    "kenn/keybind-cheatsheet",
+    "83raiders/scroll-indicator"
+]
+
+[shell]
+button_borders = false
+card_borders = false
+clipboard_auto_paste = "off"
+font_family = "Segoe UI"
+input_borders = false
+polkit_agent = true
+popup_borders = false
+screen_time_enabled = true
+telemetry_enabled = true
+umbriel_audio_provider_enabled = true
+
+    [shell.launcher]
+    compact = true
+
+    [shell.panel]
+    clipboard_position = "bottom_right"
+    launcher_position = "bottom_left"
+    polkit_position = "bottom_left"
+
+    [shell.screen_corners]
+    enabled = true
+    size = 14
+
+    [shell.screenshot]
+    annotate = true
+    directory = "/home/pirate/Pictures/Screenshots"
+
+    [shell.shadow]
+    direction = "down_right"
+
+    [shell.window_switcher]
+    style = "grid"
+
+[system.monitor]
+enabled = false
+
+[theme]
+builtin = "Gruvbox"
+community_palette = "Paradise"
+mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "m3-content"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "cava", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "luciole", "qt", "umbriel" ]
+    community_ids = [
+        "claude-code",
+        "pywalfox",
+        "zen-browser",
+        "discord",
+        "obsidian",
+        "vscode",
+        "zed",
+        "fastfetch",
+        "hyprtoolkit",
+        "starship",
+        "yazi"
+    ]
+
+[wallpaper]
+directory = "/home/pirate/Pictures/Wallpapers"
+
+    [wallpaper.default]
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-d8vvlo.png"
+
+    [wallpaper.last]
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-d8vvlo.png"
+
+    [wallpaper.monitors.eDP-1]
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-d8vvlo.png"
+
+[widget.bar]
+enabled = false
+type = "samxu29/umbriel-scratchpad:bar"
+
+[widget.bar_2]
+hidden_opacity = 0.1
+type = "samxu29/umbriel-scratchpad:bar"
+
+[widget.bluetooth]
+enabled = false
+
+[widget.clipboard]
+enabled = false
+
+[widget.control-center]
+enabled = false
+
+[widget.dots]
+type = "83raiders/scroll-indicator:dots"
+
+[widget.media]
+enabled = false
+
+[widget.network]
+enabled = false
+
+[widget.recorder]
+enabled = false
+type = "noctalia/screen_recorder:recorder"
+
+[widget.session]
+enabled = false
+
+[widget.special-workspaces]
+anchor = true
+inactive_style = "ghost"
+show_glyph = false
+type = "jamesfeeder/special-workspaces:special-workspaces"
+
+[widget.widget]
+type = "omerfuyar/plugin-hub:widget"
