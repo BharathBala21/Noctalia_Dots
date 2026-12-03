@@ -51,6 +51,10 @@ default_scrolling_extent = 0.92
 match.app_id = "^com.microsoft.VSCode$"
 default_scrolling_extent = 1
 
+[[window_rule]]
+match.app_id = "^dev.zed.Zed$"
+default_scrolling_extent = 0.92
+
 
 
 

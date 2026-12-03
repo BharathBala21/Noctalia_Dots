@@ -21,7 +21,7 @@ hl.config (
                 passes = 2,
                 ignore_opacity = true,
                 new_optimizations = true,
-                xray = false,
+                xray = true,
                 noise = 0.0177,
                 contrast = 0.8916,
                 brightness = 0.8172,
@@ -39,9 +39,7 @@ hl.config (
                     -- intensity = 1,
                     speed = 4
                 }
-               
-             
-               
+
             },
             motion_blur = {
                 enabled = true
@@ -52,4 +50,3 @@ hl.config (
         },
     }
 )
-

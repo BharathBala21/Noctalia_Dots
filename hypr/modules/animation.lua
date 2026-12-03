@@ -2,7 +2,11 @@
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "default", style = "slidevert 100%" })
 hl.animation({ leaf = "windowsMove", enabled = true, speed =4, bezier = "default" })
 
-
+hl.config({
+    animations = {
+        enabled = true
+    }
+})
 
 -- Window open / close
 hl.curve("popOvershoot", { type = "bezier", points = { {0.34, 1.56}, {0.64, 1} } })  -- slight bounce on open

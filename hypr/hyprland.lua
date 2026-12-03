@@ -10,6 +10,7 @@ require("modules.layout")
 require("modules.decoration")
 require("modules.plugins")
 require("modules.env")
+require("modules.window_rules")
 
 
 -- For Noctalia Color templates

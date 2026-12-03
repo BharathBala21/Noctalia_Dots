@@ -30,6 +30,9 @@ hl.bind(mainMod .. "+ X",hl.dsp.window.resize(), {mouse = true})
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+
+
+
 --pseudmode
 hl.bind("SUPER + P", hl.dsp.window.pseudo())
 
@@ -162,25 +165,25 @@ hl.bind(mainMod .. " + R", layout_bind({
 --special workspaces
 
 hl.bind("SUPER + ALT + S", function ()
-    hl.dispatch(hl.dsp.workspace.toggle_special("spotify_special"))
-    hl.workspace_rule({ workspace = "special:spotify_special", on_created_empty = "spotify" })
+    hl.dispatch(hl.dsp.workspace.toggle_special("♪"))
+    hl.workspace_rule({ workspace = "special:♪", on_created_empty = "sonora" })
 end)
 
 hl.bind("SUPER+ALT+D", function ()
-    hl.dispatch(hl.dsp.workspace.toggle_special("discord_special"))
-    hl.workspace_rule({workspace = "special:discord_special",gaps_out = { left = 60, right =60, top = 10, bottom = 4 }, on_created_empty = "discord",layout="dwindle"})
+    hl.dispatch(hl.dsp.workspace.toggle_special("◕‿◕"))
+    hl.workspace_rule({workspace = "special:◕‿◕",gaps_out = { left = 60, right =60, top = 10, bottom = 4 }, on_created_empty = "discord",layout="dwindle"})
 end)
 
 hl.bind("SUPER+ALT+E", function ()
-    hl.dispatch(hl.dsp.workspace.toggle_special("yazi_special"))
-    hl.workspace_rule({workspace = "special:yazi_special", on_created_empty = "kitty yazi",})
+    hl.dispatch(hl.dsp.workspace.toggle_special("🗀"))
+    hl.workspace_rule({workspace = "special:🗀", on_created_empty = "kitty yazi",})
 end)
 
 hl.bind("SUPER+ALT+RETURN", function ()
     local mon = hl.get_active_monitor()
     local left = math.floor(math.ceil(mon.width / mon.scale or 1) * 0.5)
-    hl.dispatch(hl.dsp.workspace.toggle_special("terminal_special"))
-    hl.workspace_rule({workspace = "special:terminal_special", on_created_empty = "kitty",layout = "dwindle",gaps_out = { left = left, right = 20, top = 30, bottom = 30 },})
+    hl.dispatch(hl.dsp.workspace.toggle_special("Λ"))
+    hl.workspace_rule({workspace = "special:Λ", on_created_empty = "kitty",layout = "dwindle",gaps_out = { left = left, right = 20, top = 30, bottom = 30 },})
 end)
 
 
