@@ -4,7 +4,6 @@ config_version = 20
 order = [ "default", "soemthing" ]
 
     [bar.default]
-    background_opacity = 0.78
     border_width = 0.0
     capsule = false
     center = [ "clock", "dots" ]
@@ -17,17 +16,14 @@ order = [ "default", "soemthing" ]
     font_weight = 500
     hover_highlight = true
     margin_edge = 0
-    margin_ends = 8
-    padding = 12
-    position = "top"
-    radius = 10
-    radius_bottom_left = 10
-    radius_bottom_right = 10
+    margin_ends = 0
+    position = "bottom"
+    radius = 0
     radius_top_left = 0
     radius_top_right = 0
     shadow = true
     start = [ "launcher", "workspaces", "wallpaper", "widget" ]
-    thickness = 30
+    thickness = 32
     widget_spacing = 8
 
         [bar.default.dead_zone.actions]
@@ -47,6 +43,7 @@ order = [ "default", "soemthing" ]
 
     [bar.soemthing]
     enabled = false
+    radius = 0
 
 [bluetooth]
 connect_when_enabled = true
@@ -66,6 +63,7 @@ widget_order = []
 [dock]
 enabled = true
 position = "right"
+radius = 0
 reserve_space = false
 smart_auto_hide = true
 
@@ -108,7 +106,7 @@ widget_order = [ "lockscreen-login-box@eDP-1" ]
     box_height = 196.0
     box_width = 810.0
     cx = 960.000244140625
-    cy = 1018.0001831054688
+    cy = 1018.000244140625
     output = "eDP-1"
     placement_height = 1200.0
     placement_width = 1920.0
@@ -135,6 +133,7 @@ widget_order = [ "lockscreen-login-box@eDP-1" ]
 
 [osd.kinds]
 keyboard_backlight = false
+lock_keys = false
 privacy = false
 
 [plugins]
@@ -151,6 +150,7 @@ enabled = [
 button_borders = false
 card_borders = false
 clipboard_auto_paste = "off"
+corner_radius_scale = 0.0
 font_family = "Segoe UI"
 input_borders = false
 polkit_agent = true
@@ -161,9 +161,11 @@ umbriel_audio_provider_enabled = true
 
     [shell.launcher]
     compact = true
+    layout = "simple"
 
     [shell.panel]
     clipboard_position = "bottom_right"
+    launcher_placement = "attached"
     launcher_position = "bottom_left"
     polkit_position = "bottom_left"
 
@@ -211,13 +213,13 @@ wallpaper_scheme = "m3-content"
 directory = "/home/pirate/Pictures/Wallpapers"
 
     [wallpaper.default]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-d8vvlo.png"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-xewl8o.jpg"
 
     [wallpaper.last]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-d8vvlo.png"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-xewl8o.jpg"
 
     [wallpaper.monitors.eDP-1]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-d8vvlo.png"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-xewl8o.jpg"
 
 [widget.bar]
 enabled = false
@@ -238,6 +240,9 @@ enabled = false
 
 [widget.dots]
 type = "83raiders/scroll-indicator:dots"
+
+[widget.launcher]
+glyph = "stop"
 
 [widget.media]
 enabled = false

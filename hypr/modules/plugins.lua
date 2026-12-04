@@ -1,4 +1,11 @@
 -- .config/hypr/hyprland.lua
+--
+
+hl.on("hyprland.start", function()
+  hl.exec_cmd("hyprpm reload")
+end)
+
+
 hl.config({
     plugin = {
         scrolloverview = {

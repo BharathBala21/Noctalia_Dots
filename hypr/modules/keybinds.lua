@@ -47,6 +47,18 @@ hl.bind(mainMod .. " + right", layout_bind({
     scrolling = hl.dsp.layout("focus r"),
     default   = hl.dsp.focus({ direction = "right" }),
 }))
+
+hl.bind(mainMod .. " + s", layout_bind({
+    scrolling = hl.dsp.layout("focus r"),
+    default   = hl.dsp.focus({ direction = "right" }),
+}))
+
+hl.bind(mainMod .. " + a", layout_bind({
+    scrolling = hl.dsp.layout("focus l"),
+    default   = hl.dsp.focus({ direction = "left" }),
+}))
+
+
 hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
 
@@ -123,7 +135,9 @@ end)
 hl.bind("SUPER + mouse_down", layout_bind({
     scrolling = hl.dsp.layout("focus r"),
     -- default   = hl.dsp.focus({ direction = "right" }),
-}),{non_consuming = false,repeating = false})
+}), { non_consuming = false, repeating = false })
+
+
 hl.bind("SUPER + mouse_up", layout_bind({
     scrolling = hl.dsp.layout("focus l"),
     -- default   = hl.dsp.focus({ direction = "left" }),

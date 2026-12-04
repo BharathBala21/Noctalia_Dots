@@ -2,7 +2,7 @@ hl.config (
     {
         decoration = {
             rounding = 0,
-            dim_inactive = false,
+            dim_inactive = true,
             dim_strength = 0.25,
             shadow = {
                 color = "rgba(00000040)",
@@ -42,7 +42,7 @@ hl.config (
 
             },
             motion_blur = {
-                enabled = true
+                enabled = false
             },
             wobble = {
                 enabled = false,
