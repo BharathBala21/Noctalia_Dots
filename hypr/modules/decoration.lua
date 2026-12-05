@@ -16,10 +16,10 @@ hl.config (
                 range = 50
             },
             blur = {
-                enabled = false,
-                size = 5,
-                passes = 2,
-                ignore_opacity = true,
+                enabled = true,
+                size = 1,
+                passes = 0,
+                ignore_opacity = false,
                 new_optimizations = true,
                 xray = true,
                 noise = 0.0177,

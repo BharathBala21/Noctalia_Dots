@@ -1,0 +1,840 @@
+#!/usr/bin/env python3
+"""Control Portronics Hydra 10 (258a:010c) RGB from the terminal.
+
+The keyboard must be in its custom/user lighting mode for colors to appear.
+It falls back after a few seconds without updates, so run the daemon
+(systemctl --user enable --now hydra10) to keep the colors applied.
+
+Usage:
+  hydra10 COLOR                  whole keyboard, e.g. red, ff8800, "#00ffcc", 255,0,128
+  hydra10 off
+  hydra10 COLOR KEY=COLOR ...    base color plus per-key overrides, e.g. hydra10 off Esc=red W=cyan A=cyan S=cyan D=cyan
+  hydra10 rainbow [SPEED] [BRIGHTNESS]   moving rainbow wave (speed 0-20, default 1; brightness 0-100)
+  hydra10 audio [SENSITIVITY] [BRIGHTNESS]   spectrum bars reacting to whatever is playing (sensitivity 0-20, default 1)
+  hydra10 wave [SPEED] [BRIGHTNESS]      ocean with a tidal wave rolling across (speed 0-20, default 1)
+  hydra10 tidal [SPEED] [BRIGHTNESS]     typing makes icy-blue water splash out from the keys and drain away
+  hydra10 screen [BOOST] [BRIGHTNESS]    keys mirror your display's colors (boost = extra saturation, default 1)
+  hydra10 snake [SPEED]          play snake on the keyboard lights (arrows/WASD, q quits)
+  hydra10 bricks [SPEED]         brick breaker: hold <- -> to move, Space/Up launches, P pause, Q quit
+  hydra10 --keys                 list key names
+  hydra10 --daemon               keep resending the last colors (run by hydra10.service)
+"""
+import cmath, colorsys, fcntl, glob, json, math, os, struct, subprocess, sys, time
+
+EFFECTS = ("rainbow", "audio", "wave", "tidal", "screen")
+
+STATE = os.path.expanduser("~/.config/hydra10/state.json")
+
+NAMES = ["Esc","1","2","3","4","5","6","7","8","9","0","-","=","Backspace","Home",
+         "Tab","Q","W","E","R","T","Y","U","I","O","P","[","]","\\","Del",
+         "CapsLock","A","S","D","F","G","H","J","K","L",";","'","Enter","PgUp",
+         "LShift","Z","X","C","V","B","N","M",",",".","/","RShift","Up","PgDn",
+         "LCtrl","Win","LAlt","Space","RAlt","Fn","RCtrl","Left","Down","Right"]
+LEDS = [1,7,13,19,25,31,37,43,49,55,61,67,73,79,91,
+        2,8,14,20,26,32,38,44,50,56,62,68,74,80,92,
+        3,9,15,21,27,33,39,45,51,57,63,69,81,93,
+        4,10,16,22,28,34,40,46,52,58,64,82,88,94,
+        5,11,17,35,53,59,65,83,89,95]
+KEYMAP = {n.lower(): l for n, l in zip(NAMES, LEDS)}
+# column (0-14) of each key, same order as LEDS
+XPOS = (list(range(15)) + list(range(15)) + list(range(12)) + [13, 14]
+        + list(range(11)) + [12, 13, 14] + [0, 1, 2, 6, 9, 10, 11, 12, 13, 14])
+YPOS = [0] * 15 + [1] * 15 + [2] * 14 + [3] * 14 + [4] * 10
+COLORS = {"off": (0,0,0), "black": (0,0,0), "white": (255,255,255), "red": (255,0,0),
+          "green": (0,255,0), "blue": (0,0,255), "yellow": (255,255,0), "cyan": (0,255,255),
+          "magenta": (255,0,255), "purple": (128,0,255), "orange": (255,100,0), "pink": (255,60,150)}
+
+def parse_color(s):
+    s = s.strip().lower()
+    if s in COLORS:
+        return COLORS[s]
+    if "," in s:
+        c = tuple(int(x) for x in s.split(","))
+        if len(c) == 3 and all(0 <= v <= 255 for v in c):
+            return c
+    h = s.lstrip("#")
+    if len(h) == 6:
+        return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+    sys.exit(f"bad color: {s!r} (use a name, RRGGBB, or R,G,B)")
+
+def find_hidraw():
+    for d in sorted(glob.glob("/sys/class/hidraw/hidraw*")):
+        try:
+            ue = open(f"{d}/device/uevent").read()
+        except OSError:
+            continue
+        if "HID_ID=0003:0000258A:0000010C" in ue.upper() and os.path.realpath(f"{d}/device").split("/")[-2].endswith(".1"):
+            return "/dev/" + os.path.basename(d)
+    raise FileNotFoundError("Hydra 10 not found (must be connected by USB cable)")
+
+HIDIOCSFEATURE = (3 << 30) | (520 << 16) | (ord("H") << 8) | 0x06
+
+def write(fd, colors):
+    data = [0] * (max(LEDS) + 1) * 3   # LED slots go up to 95
+    for led, (r, g, b) in colors.items():
+        data[led*3:led*3+3] = [r, g, b]
+    pkt = bytes(([0x06, 0x08, 0x00, 0x00, 0x01, 0x00, 0x7A, 0x01] + data + [0]*520)[:520])
+    fcntl.ioctl(fd, HIDIOCSFEATURE, pkt)
+
+def send(colors):
+    fd = os.open(find_hidraw(), os.O_RDWR)
+    try:
+        write(fd, colors)
+    finally:
+        os.close(fd)
+
+def hsv(h, s=1.0, v=1.0):
+    r, g, b = colorsys.hsv_to_rgb(h % 1.0, s, v)
+    return (int(r * 255), int(g * 255), int(b * 255))
+
+def rainbow_frame(t, speed, brightness):
+    # one full rainbow across the keyboard width, scrolling left to right
+    return {l: hsv(x / 15.0 - t * speed * 0.25, 1.0, brightness) for l, x in zip(LEDS, XPOS)}
+
+def wave_frame(t, speed, brightness):
+    """Ocean: choppy water surface, plus a big tidal swell with a foam crest rolling across."""
+    t *= speed
+    period = 5.0
+    crest_x = -5 + ((t % period) / period) * 25          # swell travels left -> right, off-screen both ends
+    def lerp(a, b, f):
+        return tuple(int(a[i] + (b[i] - a[i]) * f) for i in range(3))
+    deep, shallow, foam = (0, 8, 70), (0, 140, 255), (200, 240, 255)
+    out = {}
+    for l, x, y in zip(LEDS, XPOS, YPOS):
+        swell = 2.9 * math.exp(-((x - crest_x) / 2.0) ** 2)
+        surface = 1.5 + 0.45 * math.sin(0.8 * x - 2.4 * t) + 0.3 * math.sin(1.9 * x + 1.5 * t) + swell
+        level = (4 - y) + 0.5                              # key's height from bottom, in rows
+        d = surface - level                                # >0: under water
+        if d > 0.5:
+            c = lerp(shallow, deep, min(1.0, (d - 0.5) / 3.0))
+        elif d > -0.5:
+            crest = min(1.0, swell / 2.0)                  # white foam on the big swell, cyan elsewhere
+            c = lerp(shallow, foam, crest)
+            if d <= 0:                                     # spray just above the surface fades out
+                c = tuple(int(v * (d + 0.5) * 1.6) for v in c)
+        else:
+            c = (0, 0, 0)
+        out[l] = tuple(int(v * brightness) for v in c)
+    return out
+
+# ---- tidal (typing-reactive water splash) -----------------------------------
+def _phys_centers():
+    """Physical key centers in key-units (accounts for stagger and wide keys), same order as NAMES."""
+    widths = [[1] * 13 + [2, 1],
+              [1.5] + [1] * 12 + [1.5, 1],
+              [1.75] + [1] * 11 + [2.25, 1],
+              [2.25] + [1] * 10 + [1.75, 1, 1],
+              [1.25, 1.25, 1.25, 6.25, 1, 1, 1, 1, 1, 1]]
+    out = []
+    for y, row in enumerate(widths):
+        x = 0.0
+        for w in row:
+            out.append((x + w / 2, float(y)))
+            x += w
+    return out
+PHYS = _phys_centers()
+
+# Linux evdev keycodes -> our key names (Fn is handled inside the keyboard, never reported)
+EVKEY = {1: "Esc", 2: "1", 3: "2", 4: "3", 5: "4", 6: "5", 7: "6", 8: "7", 9: "8", 10: "9", 11: "0",
+         12: "-", 13: "=", 14: "Backspace", 15: "Tab", 16: "Q", 17: "W", 18: "E", 19: "R", 20: "T",
+         21: "Y", 22: "U", 23: "I", 24: "O", 25: "P", 26: "[", 27: "]", 28: "Enter", 29: "LCtrl",
+         30: "A", 31: "S", 32: "D", 33: "F", 34: "G", 35: "H", 36: "J", 37: "K", 38: "L", 39: ";",
+         40: "'", 41: "Esc", 42: "LShift", 43: "\\", 44: "Z", 45: "X", 46: "C", 47: "V", 48: "B",
+         49: "N", 50: "M", 51: ",", 52: ".", 53: "/", 54: "RShift", 56: "LAlt", 57: "Space",
+         58: "CapsLock", 97: "RCtrl", 100: "RAlt", 102: "Home", 103: "Up", 104: "PgUp", 105: "Left",
+         106: "Right", 108: "Down", 109: "PgDn", 111: "Del", 125: "Win"}
+
+class KeyReader:
+    """Non-blocking reader of key-down events from the Hydra 10's own input devices.
+    Only the key position is used, to place splashes; nothing is stored."""
+    EV = struct.Struct("llHHi")
+
+    def __init__(self):
+        self.fds, self.next_scan = {}, 0.0
+
+    def scan(self):
+        for d in glob.glob("/sys/class/input/event*"):
+            try:
+                name = open(f"{d}/device/name").read().strip()
+            except OSError:
+                continue
+            if "Hydra 10" not in name or any(w in name for w in ("Mouse", "Consumer", "System")):
+                continue
+            path = "/dev/input/" + os.path.basename(d)
+            if path not in self.fds:
+                try:
+                    self.fds[path] = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+                except OSError:
+                    pass
+
+    def events(self):
+        """[(key name, value)] since last call; value 1 = down, 0 = up, 2 = auto-repeat."""
+        now = time.monotonic()
+        if now >= self.next_scan:            # pick up replugged keyboards
+            self.scan(); self.next_scan = now + 3
+        out = []
+        for path, fd in list(self.fds.items()):
+            try:
+                data = os.read(fd, self.EV.size * 64)
+            except BlockingIOError:
+                continue
+            except OSError:
+                os.close(fd); del self.fds[path]; continue
+            for i in range(0, len(data) - self.EV.size + 1, self.EV.size):
+                _, _, typ, code, value = self.EV.unpack_from(data, i)
+                if typ == 1 and code in EVKEY:                  # EV_KEY
+                    out.append((EVKEY[code], value))
+        return out
+
+    def presses(self):
+        return [k for k, v in self.events() if v == 1]
+
+    def close(self):
+        for fd in self.fds.values():
+            try: os.close(fd)
+            except OSError: pass
+        self.fds = {}
+
+class Tidal:
+    """Each keypress floods icy-blue water outward with an uneven edge; it lingers, then drains."""
+    BASE, BLUE, ICE = (132, 174, 194), (0, 70, 255), (200, 235, 255)
+
+    def __init__(self):
+        self.splashes = []   # (x, y, t0, phase1, phase2)
+        self.keys = KeyReader()
+        self.pos = {n.lower(): p for n, p in zip(NAMES, PHYS)}
+
+    def stop(self):
+        self.keys.close(); self.splashes = []
+
+    def frame(self, t, speed, brightness):
+        import random
+        for k in self.keys.presses():
+            x, y = self.pos[k.lower()]
+            self.splashes.append((x, y, t, random.uniform(0, 6.3), random.uniform(0, 6.3)))
+        self.splashes = self.splashes[-40:]
+        hold, drain = 0.35 / speed, 2.2 * speed
+        alive, out = [], {}
+        levels = [0.0] * len(LEDS)
+        for sx, sy, t0, p1, p2 in self.splashes:
+            age = t - t0
+            env = 1.0 if age < hold else math.exp(-(age - hold) * drain)
+            if env < 0.02:
+                continue
+            alive.append((sx, sy, t0, p1, p2))
+            grow = 7.0 * (1 - math.exp(-age * 3.5 * speed))           # fast flood, then settles
+            for i, (px, py) in enumerate(PHYS):
+                dx, dy = px - sx, (py - sy) * 1.1
+                d = math.hypot(dx, dy)
+                ang = math.atan2(dy, dx)
+                r = grow * (1 + 0.25 * math.sin(3 * ang + p1 + age * 2) + 0.15 * math.sin(5 * ang + p2))
+                inside = max(0.0, min(1.0, (r - d) / 1.3 + 0.5))      # soft, wobbly edge
+                v = inside * env
+                if v > levels[i]:
+                    levels[i] = v
+        self.splashes = alive
+        for i, (l, (px, py)) in enumerate(zip(LEDS, PHYS)):
+            v = levels[i]
+            if v > 0:
+                v *= 0.88 + 0.12 * math.sin(px * 1.7 + py * 2.3 + t * 3)  # watery shimmer
+            c = tuple(int(self.BASE[j] + (self.BLUE[j] - self.BASE[j]) * min(1.0, v * 1.6)) for j in range(3))
+            if v > 0.55:
+                f = min(1.0, (v - 0.55) / 0.45) * 0.85
+                c = tuple(int(c[j] + (self.ICE[j] - c[j]) * f) for j in range(3))
+            out[l] = tuple(int(ch * brightness) for ch in c)
+        return out
+
+# ---- screen sync ------------------------------------------------------------
+class Screen:
+    """Mirror the display onto the keys: grim grabs a tiny screenshot ~9x/s in a background
+    thread; each key takes the color of the matching screen area, smoothed at 30fps."""
+    def __init__(self):
+        self.target = None            # latest per-key colors from the screen
+        self.cur = {}                 # smoothed colors actually shown
+        self.thread, self.running = None, False
+        self.keys = KeyReader()       # keypress glow on top of the screen colors
+        self.hits = []                # (x, y, t) of recent presses
+        self.led_pos = dict(zip(LEDS, PHYS))
+        self.name_pos = {n.lower(): p for n, p in zip(NAMES, PHYS)}
+
+    def glow(self, l, t):
+        """0..1: pressed key glows fully, neighbours softly; fades out over ~0.6s."""
+        px, py = self.led_pos[l]
+        g = 0.0
+        for hx, hy, t0 in self.hits:
+            d = math.hypot(px - hx, (py - hy) * 1.1)
+            if d < 1.9:
+                g = max(g, math.exp(-(t - t0) * 5.0) * (1 - d / 1.9) ** 1.5)
+        return g
+
+    def start(self):
+        import threading
+        self.running = True
+        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.running = False
+        self.thread = None
+        self.keys.close()
+        self.hits = []
+
+    def _grab(self):
+        out = subprocess.run(["grim", "-s", "0.05", "-t", "ppm", "-"], capture_output=True, timeout=3).stdout
+        # parse binary PPM: "P6 <w> <h> <max>" + RGB bytes
+        fields, i = [], 0
+        while len(fields) < 4:
+            while out[i:i+1].isspace(): i += 1
+            if out[i:i+1] == b"#":
+                while out[i:i+1] not in (b"\n", b""): i += 1
+                continue
+            j = i
+            while not out[j:j+1].isspace(): j += 1
+            fields.append(out[i:j]); i = j
+        w, h = int(fields[1]), int(fields[2])
+        return w, h, out[i+1:i+1 + w * h * 3]
+
+    def _loop(self):
+        while self.running:
+            t0 = time.monotonic()
+            try:
+                w, h, px = self._grab()
+                colors = {}
+                for l, (kx, ky) in zip(LEDS, PHYS):
+                    x0, x1 = int((kx - 0.6) / 16 * w), int((kx + 0.6) / 16 * w)
+                    y0, y1 = int(ky / 5 * h), int((ky + 1) / 5 * h)
+                    x0, x1 = max(0, x0), min(w, max(x1, x0 + 1))
+                    r = g = b = n = 0
+                    for y in range(y0, y1):
+                        row = y * w * 3
+                        for x in range(x0, x1):
+                            o = row + x * 3
+                            r += px[o]; g += px[o + 1]; b += px[o + 2]; n += 1
+                    colors[l] = (r / n, g / n, b / n) if n else (0, 0, 0)
+                self.target = colors
+            except Exception:
+                time.sleep(1)
+            time.sleep(max(0.0, 0.11 - (time.monotonic() - t0)))
+
+    def frame(self, boost, brightness):
+        if not self.running:
+            self.start()
+        if not self.target:
+            return None
+        sat = 1 + 0.4 * boost
+        FLOOR = 16
+        now = time.monotonic()
+        for k in self.keys.presses():
+            x, y = self.name_pos[k.lower()]
+            self.hits.append((x, y, now))
+        self.hits = [h for h in self.hits[-30:] if now - h[2] < 1.2]
+        # pass 1: saturate, and lift each key's level (hue kept)
+        keys = []
+        for l, (r, g, b) in self.target.items():
+            m = (r + g + b) / 3
+            c = [min(255.0, max(0.0, m + (v - m) * sat)) for v in (r, g, b)]
+            peak = max(c)
+            level = 255 * ((peak - 10) / 245) ** 0.6 if peak >= 10 else 0.0
+            keys.append((l, c, peak, level))
+        # auto-exposure: brightest key reaches full brightness (gain capped at 3x, eased over time)
+        top = max((k[3] for k in keys), default=0.0)
+        want = min(3.0, 255 / top) if top > 1 else 1.0
+        self.gain = getattr(self, "gain", want)
+        self.gain += (want - self.gain) * 0.15
+        out = {}
+        for l, c, peak, level in keys:
+            if peak < 10:
+                c = [FLOOR, FLOOR, FLOOR]            # black screen area -> faint grey glow
+            else:
+                level = min(255.0, level * self.gain)
+                chroma = (peak - min(c)) / peak      # 0 = grey/white, 1 = pure color
+                level *= 0.7 + 0.3 * chroma          # whites/greys ~70%, colors full brightness
+                level = max(FLOOR, level)
+                c = [max(v * level / peak, 0.0) for v in c]
+            prev = self.cur.get(l, c)
+            c = [p + (v - p) * 0.3 for p, v in zip(prev, c)]      # smooth between captures
+            self.cur[l] = c
+            g = self.glow(l, now) if self.hits else 0.0
+            if g > 0:                                             # blend toward bright white
+                c = [v + (255 - v) * g * 0.9 for v in c]
+            o = [v * brightness for v in c]
+            pk = max(o)
+            low = max(5.0, 16 * brightness)          # keep every key visibly lit at any brightness
+            if pk < low:
+                o = [v * low / pk for v in o] if pk > 0 else [low] * 3
+            out[l] = tuple(int(v) for v in o)
+        return out
+
+def parse_effect(argv):
+    """['rainbow'|'audio', speed-or-sensitivity?, brightness?] -> (value, brightness)"""
+    val = float(argv[1]) if len(argv) > 1 else 1.0
+    bright = float(argv[2]) if len(argv) > 2 else 100.0
+    if not (0 < val <= 20 and 0 <= bright <= 100):
+        sys.exit(f"{argv[0]} {'SENSITIVITY' if argv[0] == 'audio' else 'BOOST' if argv[0] == 'screen' else 'SPEED'} (0-20, default 1) BRIGHTNESS (0-100, default 100)")
+    return val, bright / 100.0
+
+# ---- audio visualizer ------------------------------------------------------
+RATE, N = 11025, 512
+HANN = [0.5 - 0.5 * math.cos(2 * math.pi * i / (N - 1)) for i in range(N)]
+# 15 log-spaced bands, 50 Hz .. 5 kHz, as FFT bin ranges
+_edges = [50 * (5000 / 50) ** (i / 15) for i in range(16)]
+BANDS = [(max(1, int(a * N / RATE)), max(int(a * N / RATE) + 1, int(b * N / RATE))) for a, b in zip(_edges, _edges[1:])]
+
+def fft(x):
+    n = len(x)
+    if n == 1:
+        return x
+    even, odd = fft(x[0::2]), fft(x[1::2])
+    out = [0j] * n
+    for k in range(n // 2):
+        t = cmath.exp(-2j * math.pi * k / n) * odd[k]
+        out[k], out[k + n // 2] = even[k] + t, even[k] - t
+    return out
+
+class Audio:
+    """Reads what's playing (default sink monitor) via parec, turns it into 15 band levels."""
+    def __init__(self):
+        self.proc, self.buf = None, [0] * N
+        self.levels, self.peak = [0.0] * 15, 1.0
+
+    def start(self):
+        self.proc = subprocess.Popen(
+            ["parec", "--device=@DEFAULT_MONITOR@", "--format=s16le", f"--rate={RATE}",
+             "--channels=1", "--latency-msec=20", "--client-name=hydra10"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        os.set_blocking(self.proc.stdout.fileno(), False)
+
+    def stop(self):
+        if self.proc:
+            self.proc.kill(); self.proc.wait(); self.proc = None
+
+    def read(self):
+        if self.proc is None or self.proc.poll() is not None:
+            self.stop(); self.start()
+        try:
+            data = os.read(self.proc.stdout.fileno(), 65536)
+        except BlockingIOError:
+            data = b""
+        if data:
+            data = data[: len(data) // 2 * 2]
+            self.buf = (self.buf + list(struct.unpack(f"<{len(data)//2}h", data)))[-N:]
+
+    def frame(self, sens, brightness):
+        self.read()
+        spec = fft([s * w for s, w in zip(self.buf, HANN)])
+        raw = [sum(abs(spec[i]) for i in range(a, b)) / (b - a) for a, b in BANDS]
+        # boost treble a bit (music energy falls off with frequency)
+        raw = [r * (1 + i * 0.25) for i, r in enumerate(raw)]
+        # auto gain: track loudest band, decay slowly; floor keeps silence dark
+        self.peak = max(self.peak * 0.995, max(raw), 3e5)
+        for i, r in enumerate(raw):
+            target = min(1.0, (r / self.peak) * sens * 1.3) ** 0.8
+            cur = self.levels[i]
+            self.levels[i] = target if target > cur else cur * 0.85 + target * 0.15
+        out = {}
+        for l, x, y in zip(LEDS, XPOS, YPOS):
+            h = self.levels[x] * 5          # bar height in rows (0..5)
+            fill = max(0.0, min(1.0, h - (4 - y)))  # bottom row first
+            out[l] = hsv(x / 15.0 * 0.8, 1.0, brightness * fill)
+        return out
+
+def build(argv):
+    base = parse_color(argv[0])
+    colors = {l: base for l in LEDS}
+    for spec in argv[1:]:
+        if "=" not in spec:
+            sys.exit(f"expected KEY=COLOR, got {spec!r}")
+        k, c = spec.rsplit("=", 1)
+        if k.lower() not in KEYMAP:
+            sys.exit(f"unknown key {k!r}; see hydra10 --keys")
+        colors[KEYMAP[k.lower()]] = parse_color(c)
+    return colors
+
+PAUSE = os.path.expanduser("~/.config/hydra10/pause")
+
+def paused():
+    """True while another hydra10 process (e.g. snake) owns the lights."""
+    try:
+        pid = int(open(PAUSE).read())
+        os.kill(pid, 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+# ---- snake -----------------------------------------------------------------
+def snake(speed=1.0):
+    import random, select, termios, tty
+    W, H = 15, 5
+    cell_led = {(x, y): l for l, x, y in zip(LEDS, XPOS, YPOS)}
+    keys = list(cell_led)
+    stdin = sys.stdin.fileno()
+    old = termios.tcgetattr(stdin)
+    os.makedirs(os.path.dirname(PAUSE), exist_ok=True)
+    with open(PAUSE, "w") as f:
+        f.write(str(os.getpid()))
+    fd = os.open(find_hidraw(), os.O_RDWR)
+    DIRS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+    ARROWS = {"a": "up", "b": "down", "c": "right", "d": "left"}  # after lowercasing
+    LETTERS = {"w": "up", "s": "down", "a": "left", "d": "right"}
+
+    def parse_dirs(k):
+        """All directions in a read: ESC[A / ESC O A arrows (any terminal mode) and WASD."""
+        out, i = [], 0
+        while i < len(k):
+            if k[i] == "\x1b" and i + 2 < len(k) and k[i + 1] in "[o" and k[i + 2] in ARROWS:
+                out.append(ARROWS[k[i + 2]]); i += 3
+            elif k[i] == "\x1b":
+                i += 1
+            else:
+                if k[i] in LETTERS:
+                    out.append(LETTERS[k[i]])
+                i += 1
+        return out
+
+    def read_key(timeout):
+        r, _, _ = select.select([stdin], [], [], max(0, timeout))
+        if not r:
+            return None
+        k = os.read(stdin, 8).decode(errors="ignore").lower()
+        return k
+
+    def draw(body, food, t, flash=None):
+        frame = {l: (0, 0, 0) for l in LEDS}
+        if flash:
+            for l in LEDS:
+                frame[l] = flash
+        else:
+            n = len(body)
+            for i, c in enumerate(body):
+                if c in cell_led:
+                    g = 255 if i == 0 else int(200 - 150 * i / max(1, n))
+                    frame[cell_led[c]] = (60, 255, 60) if i == 0 else (0, g, int(g * 0.25))
+            if food and int(t * 4) % 2 == 0:
+                frame[cell_led[food]] = (255, 0, 0)
+        write(fd, frame)
+
+    def status(msg):
+        sys.stdout.write("\r\x1b[K" + msg)
+        sys.stdout.flush()
+
+    try:
+        tty.setcbreak(stdin)
+        sys.stdout.write("\x1b[?25l")  # hide cursor
+        best = 0
+        while True:
+            body = [(4, 2), (3, 2), (2, 2)]
+            d = (1, 0)
+            pending = []
+            def new_food():
+                free = [c for c in keys if c not in body]
+                return random.choice(free) if free else None
+            food = new_food()
+            score = 0
+            status(f"SNAKE  score 0  best {best}   arrows/WASD to steer, q to quit")
+            next_step = time.monotonic()
+            alive = True
+            while alive:
+                now = time.monotonic()
+                k = read_key(min(1 / 30, next_step - now))
+                if k:
+                    if "q" in k:
+                        return
+                    for name in parse_dirs(k):
+                        pending.append(DIRS[name])
+                now = time.monotonic()
+                if now >= next_step:
+                    # apply one queued turn per step, ignore reversing into yourself
+                    while pending:
+                        nd = pending.pop(0)
+                        if nd != (-d[0], -d[1]) and nd != d:
+                            d = nd; break
+                    hx, hy = body[0]
+                    head = ((hx + d[0]) % W, (hy + d[1]) % H)
+                    if head in body[:-1]:
+                        alive = False
+                        break
+                    body.insert(0, head)
+                    if head == food:
+                        score += 1
+                        best = max(best, score)
+                        food = new_food()
+                        status(f"SNAKE  score {score}  best {best}   arrows/WASD to steer, q to quit")
+                        if food is None:  # filled the keyboard!
+                            alive = False
+                    else:
+                        body.pop()
+                    delay = max(0.07, 0.30 - score * 0.012) / speed
+                    next_step = now + delay
+                draw(body, food, now)
+            # game over: flash red 3x
+            for _ in range(3):
+                draw(body, food, 0, flash=(255, 0, 0)); time.sleep(0.15)
+                draw(body, food, 0, flash=(0, 0, 0)); time.sleep(0.15)
+            status(f"GAME OVER  score {score}  best {best}   r = restart, q = quit")
+            while True:
+                draw(body, None, 0)
+                k = read_key(1 / 10)
+                if k and k.startswith("q"):
+                    return
+                if k and k.startswith("r"):
+                    break
+    finally:
+        termios.tcsetattr(stdin, termios.TCSADRAIN, old)
+        sys.stdout.write("\x1b[?25h\n")
+        os.close(fd)
+        try:
+            os.remove(PAUSE)
+        except OSError:
+            pass
+
+# ---- brick breaker ---------------------------------------------------------
+def breakout(speed=1.0):
+    import random, select, termios, tty
+    # physical key rectangles: (x0, x1, row) in key units, same order as NAMES/LEDS
+    widths = [[1] * 13 + [2, 1], [1.5] + [1] * 12 + [1.5, 1], [1.75] + [1] * 11 + [2.25, 1],
+              [2.25] + [1] * 10 + [1.75, 1, 1], [1.25, 1.25, 1.25, 6.25, 1, 1, 1, 1, 1, 1]]
+    rects = []
+    for y, row in enumerate(widths):
+        x = 0.0
+        for w in row:
+            rects.append((x, x + w, y)); x += w
+    W, H = 16.0, 5.0
+    stdin = sys.stdin.fileno()
+    old = termios.tcgetattr(stdin)
+    os.makedirs(os.path.dirname(PAUSE), exist_ok=True)
+    with open(PAUSE, "w") as f:
+        f.write(str(os.getpid()))
+    fd = os.open(find_hidraw(), os.O_RDWR)
+    keys = KeyReader()
+    held = set()
+
+    def status(msg):
+        sys.stdout.write("\r\x1b[K" + msg); sys.stdout.flush()
+
+    def show(frame):
+        write(fd, frame)
+
+    def flash(color, n=3):
+        for _ in range(n):
+            show({l: color for l in LEDS}); time.sleep(0.15)
+            show({l: (0, 0, 0) for l in LEDS}); time.sleep(0.15)
+
+    def wait_key(choices):
+        """Block until one of choices is pressed (keyboard events or terminal)."""
+        while True:
+            for k, v in keys.events():
+                if v == 1 and k.lower() in choices:
+                    return k.lower()
+            r, _, _ = select.select([stdin], [], [], 0.05)
+            if r:
+                c = os.read(stdin, 16).decode(errors="ignore").lower()
+                for ch in choices:
+                    if ch in c:
+                        return ch
+
+    try:
+        tty.setcbreak(stdin)
+        sys.stdout.write("\x1b[?25l")
+        best = 0
+        while True:                                   # one full game
+            score, lives, level = 0, 3, 1
+            while lives > 0:                          # one level
+                bricks = {i: hsv(rects[i][0] / W * 0.85 + rects[i][2] * 0.08)
+                          for i in range(len(rects)) if rects[i][2] <= 1}
+                pw, pc = 3.0, W / 2
+                stuck, bx, by, vx, vy = True, pc, 3.6, 0.0, 0.0
+                base_v = (5.0 + level * 0.6) * speed
+                paused = False
+                last = time.monotonic()
+                status(f"BRICKS  level {level}  score {score}  lives {lives}  best {best}   "
+                       "<- -> move, Space/Up launch, P pause, Q quit")
+                while bricks and lives > 0:
+                    now = time.monotonic()
+                    dt, last = min(0.05, now - last), now
+                    for k, v in keys.events():
+                        kl = k.lower()
+                        if v == 1:
+                            held.add(kl)
+                            if kl == "q":
+                                return
+                            if kl == "p":
+                                paused = not paused
+                            if kl in ("space", "up") and stuck and not paused:
+                                ang = random.uniform(-0.6, 0.6)
+                                vx, vy = base_v * math.sin(ang), -base_v * math.cos(ang)
+                                stuck = False
+                        elif v == 0:
+                            held.discard(kl)
+                    if select.select([stdin], [], [], 0)[0]:
+                        if "q" in os.read(stdin, 64).decode(errors="ignore").lower():
+                            return
+                    if not paused:
+                        move = (("right" in held or "d" in held) - ("left" in held or "a" in held))
+                        pc = max(pw / 2, min(W - pw / 2, pc + move * 13 * speed * dt))
+                        if stuck:
+                            bx, by = pc, 3.6
+                        else:
+                            steps = 6
+                            for _ in range(steps):
+                                px_, py_ = bx, by
+                                bx += vx * dt / steps; by += vy * dt / steps
+                                if bx < 0: bx, vx = -bx, abs(vx)
+                                if bx > W: bx, vx = 2 * W - bx, -abs(vx)
+                                if by < 0: by, vy = -by, abs(vy)
+                                # paddle: top surface at y=4
+                                if vy > 0 and py_ < 4.0 <= by and abs(bx - pc) <= pw / 2 + 0.25:
+                                    off = max(-1.0, min(1.0, (bx - pc) / (pw / 2)))
+                                    sp = math.hypot(vx, vy)
+                                    vx, vy = sp * math.sin(off * 1.05), -sp * math.cos(off * 1.05)
+                                    by = 3.99
+                                # bricks
+                                for i in list(bricks):
+                                    x0, x1, ry = rects[i]
+                                    if x0 <= bx < x1 and ry <= by < ry + 1:
+                                        del bricks[i]
+                                        score += 10 * level
+                                        if not (ry <= py_ < ry + 1):
+                                            vy = -vy
+                                        else:
+                                            vx = -vx
+                                        sp = math.hypot(vx, vy) * 1.02          # speed up a little
+                                        a = math.atan2(vy, vx)
+                                        vx, vy = sp * math.cos(a), sp * math.sin(a)
+                                        bx, by = px_, py_
+                                        break
+                                if by > H:                                     # missed
+                                    break
+                            if by > H:
+                                lives -= 1
+                                flash((255, 0, 0), 2)
+                                stuck = True
+                                status(f"BRICKS  level {level}  score {score}  lives {lives}  best {best}   "
+                                       "<- -> move, Space/Up launch, P pause, Q quit")
+                                continue
+                        best = max(best, score)
+                    # draw
+                    frame = {l: (0, 0, 0) for l in LEDS}
+                    for i, c in bricks.items():
+                        frame[LEDS[i]] = c
+                    for i, (x0, x1, ry) in enumerate(rects):
+                        if ry == 4 and x0 < pc + pw / 2 and x1 > pc - pw / 2:
+                            frame[LEDS[i]] = (0, 200, 255)
+                    for i, (x0, x1, ry) in enumerate(rects):
+                        if x0 <= bx < x1 and ry <= by < ry + 1:
+                            on = not paused or int(now * 3) % 2
+                            frame[LEDS[i]] = (255, 255, 255) if on else (60, 60, 60)
+                            break
+                    show(frame)
+                    status(f"BRICKS  level {level}  score {score}  lives {lives}  best {best}"
+                           f"{'  PAUSED' if paused else ''}   <- -> move, Space/Up launch, P pause, Q quit")
+                    time.sleep(1 / 60)
+                if not bricks:
+                    flash((0, 255, 80), 3)
+                    level += 1
+            flash((255, 0, 0), 3)
+            status(f"GAME OVER  score {score}  best {best}   R = play again, Q = quit")
+            show({l: (40, 0, 0) for l in LEDS})
+            if wait_key(("r", "q")) == "q":
+                return
+            held.clear()
+    finally:
+        termios.tcsetattr(stdin, termios.TCSADRAIN, old)
+        sys.stdout.write("\x1b[?25h\n")
+        keys.close()
+        os.close(fd)
+        try:
+            os.remove(PAUSE)
+        except OSError:
+            pass
+
+def daemon():
+    """Keep the saved setting applied: static colors every 0.5s, effects at ~30fps."""
+    last_mtime, colors, effect, kind, fd = None, None, None, None, None
+    audio = Audio()
+    tidal = Tidal()
+    screen = Screen()
+    while True:
+        try:
+            m = os.path.getmtime(STATE)
+            if m != last_mtime:
+                argv = json.load(open(STATE))
+                last_mtime = m
+                if argv[0] in EFFECTS:
+                    effect, kind, colors = parse_effect(argv), argv[0], None
+                else:
+                    effect, kind, colors = None, None, build(argv)
+                if kind != "audio":
+                    audio.stop()
+                if kind != "tidal":
+                    tidal.stop()
+                if kind != "screen":
+                    screen.stop()
+        except (OSError, ValueError, SystemExit, IndexError):
+            pass
+        if paused():
+            audio.stop()
+            tidal.stop()
+            screen.stop()
+            time.sleep(0.2)
+            continue
+        if kind == "audio":
+            frame = audio.frame(*effect)
+        elif kind == "rainbow":
+            frame = rainbow_frame(time.monotonic(), *effect)
+        elif kind == "wave":
+            frame = wave_frame(time.monotonic(), *effect)
+        elif kind == "screen":
+            frame = screen.frame(*effect)
+        elif kind == "tidal":
+            frame = tidal.frame(time.monotonic(), *effect)
+        else:
+            frame = colors
+        if frame:
+            try:
+                if fd is None:
+                    fd = os.open(find_hidraw(), os.O_RDWR)
+                write(fd, frame)
+            except OSError:
+                if fd is not None:  # keyboard unplugged; reopen next time
+                    try: os.close(fd)
+                    except OSError: pass
+                    fd = None
+                time.sleep(1)
+        time.sleep(1 / 30 if effect else 0.5)
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip()); return
+    if argv[0] == "--keys":
+        print(" ".join(NAMES)); return
+    if argv[0] == "--daemon":
+        daemon(); return
+    if argv[0] in ("snake", "bricks"):
+        if not sys.stdin.isatty():
+            sys.exit(f"{argv[0]} needs to run in a terminal")
+        try:
+            speed = float(argv[1]) if len(argv) > 1 else 1.0
+        except ValueError:
+            sys.exit(f"hydra10 {argv[0]} [SPEED]")
+        try:
+            (snake if argv[0] == "snake" else breakout)(speed)
+        except KeyboardInterrupt:
+            pass
+        return
+    if argv[0] in EFFECTS:
+        parse_effect(argv)  # validate
+        os.makedirs(os.path.dirname(STATE), exist_ok=True)
+        with open(STATE, "w") as f:
+            json.dump(argv, f)
+        return
+    colors = build(argv)
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, "w") as f:
+        json.dump(argv, f)
+    try:
+        send(colors)
+    except OSError as e:
+        sys.exit(str(e))
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

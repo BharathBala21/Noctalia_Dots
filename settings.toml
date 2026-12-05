@@ -142,8 +142,7 @@ enabled = [
     "omerfuyar/plugin-hub",
     "noctalia/notes",
     "jamesfeeder/special-workspaces",
-    "kenn/keybind-cheatsheet",
-    "83raiders/scroll-indicator"
+    "kenn/keybind-cheatsheet"
 ]
 
 [shell]
@@ -213,13 +212,13 @@ wallpaper_scheme = "m3-content"
 directory = "/home/pirate/Pictures/Wallpapers"
 
     [wallpaper.default]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-xewl8o.jpg"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-e89l8k.jpg"
 
     [wallpaper.last]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-xewl8o.jpg"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-e89l8k.jpg"
 
     [wallpaper.monitors.eDP-1]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-xewl8o.jpg"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-e89l8k.jpg"
 
 [widget.bar]
 enabled = false

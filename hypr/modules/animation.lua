@@ -14,5 +14,5 @@ hl.curve("popEaseIn",    { type = "bezier", points = { {0.4, 0}, {1, 1} } })    
 
 hl.animation({ leaf = "windowsIn",  enabled = true, speed = 3, bezier = "default"})
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, bezier = "default"})
--- hl.animation({ leaf = "fadeIn",     enabled = true, speed = 3, bezier = "default" })
--- hl.animation({ leaf = "fadeOut",    enabled = true, speed = 2, bezier = "default" })
+hl.animation({ leaf = "fadeIn",     enabled = false, speed = 3, bezier = "default" })
+hl.animation({ leaf = "fadeOut",    enabled = false, speed = 2, bezier = "default" })
