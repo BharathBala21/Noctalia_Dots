@@ -16,3 +16,6 @@ hl.animation({ leaf = "windowsIn",  enabled = true, speed = 3, bezier = "default
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, bezier = "default"})
 hl.animation({ leaf = "fadeIn",     enabled = false, speed = 3, bezier = "default" })
 hl.animation({ leaf = "fadeOut",    enabled = false, speed = 2, bezier = "default" })
+
+
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "default", style = "slidevert 100%" })

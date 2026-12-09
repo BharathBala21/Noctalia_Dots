@@ -13,10 +13,12 @@ hl.config({
     },
 
 
-     misc = {
+    misc = {
+        background_color = "rgb(635B5B)",
         disable_hyprland_logo = true,
         disable_autoreload = false,
-        focus_on_activate = true
+        focus_on_activate = true,
+        -- initial_workspace_tracking = 2
     },
 
 })

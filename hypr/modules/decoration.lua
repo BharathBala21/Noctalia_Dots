@@ -5,9 +5,10 @@ hl.config (
             dim_inactive = true,
             dim_strength = 0.25,
             shadow = {
-                color = "rgba(00000040)",
+                enabled = true,
+                -- color = "rgba(00000040)",
                 color_inactive = "rgba(00000040)",
-                range = 20,
+                range = 5,
                 -- sharp = true,
                 -- render_power = 10
             },
@@ -28,9 +29,6 @@ hl.config (
                 vibrancy = 0.1696,
                 vibrancy_darkness = 0.0000,
                 variant = 'heat_shimmer',
-                -- drops = {
-                --     speed = 10
-                -- },
                 fluid_jar = {
                     fill_amount = 1,
                     -- precision = 4

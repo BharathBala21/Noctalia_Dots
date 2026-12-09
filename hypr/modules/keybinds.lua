@@ -180,12 +180,12 @@ hl.bind(mainMod .. " + R", layout_bind({
 
 hl.bind("SUPER + ALT + S", function ()
     hl.dispatch(hl.dsp.workspace.toggle_special("♪"))
-    hl.workspace_rule({ workspace = "special:♪", on_created_empty = "sonora" })
+    hl.workspace_rule({ workspace = "special:♪", on_created_empty = "sonora",layout="dwindle" , gaps_out = { top=100,bottom=100, left=250,right=250}})
 end)
 
 hl.bind("SUPER+ALT+D", function ()
     hl.dispatch(hl.dsp.workspace.toggle_special("◕‿◕"))
-    hl.workspace_rule({workspace = "special:◕‿◕",gaps_out = { left = 60, right =60, top = 10, bottom = 4 }, on_created_empty = "discord",layout="dwindle"})
+    hl.workspace_rule({workspace = "special:◕‿◕",gaps_out = { left = 60, right =60, top = 60, bottom = 40 }, on_created_empty = "discord",layout="dwindle"})
 end)
 
 hl.bind("SUPER+ALT+E", function ()
@@ -193,7 +193,7 @@ hl.bind("SUPER+ALT+E", function ()
     hl.workspace_rule({workspace = "special:🗀", on_created_empty = "kitty yazi",})
 end)
 
-hl.bind("SUPER+ALT+RETURN", function ()
+hl.bind("SUPER+ALT+X", function ()
     local mon = hl.get_active_monitor()
     local left = math.floor(math.ceil(mon.width / mon.scale or 1) * 0.5)
     hl.dispatch(hl.dsp.workspace.toggle_special("Λ"))
