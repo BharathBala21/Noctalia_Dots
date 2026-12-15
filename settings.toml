@@ -5,11 +5,9 @@ order = [ "default", "soemthing" ]
 
     [bar.default]
     border_width = 0.0
-    capsule = false
+    capsule_radius = 0
     center = [ "clock", "dots" ]
-    compositor_blur = true
     concave_edge_corners = true
-    contact_shadow = false
     end = [ "group:g1", "bar_2", "tray", "notifications", "volume", "brightness", "battery" ]
     font_family = "Segoe UI"
     font_scale = 0.95
@@ -21,7 +19,6 @@ order = [ "default", "soemthing" ]
     radius = 0
     radius_top_left = 0
     radius_top_right = 0
-    shadow = true
     start = [ "launcher", "workspaces", "group:g2" ]
     thickness = 32
     widget_spacing = 8
@@ -59,12 +56,12 @@ order = [ "default", "soemthing" ]
 [bluetooth]
 connect_when_enabled = true
 
+[control_center.media]
+show_visualizer = false
+
 [desktop_widgets]
 schema_version = 2
-widget_order = [
-    "desktop-widget-0000000000000001",
-    "desktop-widget-0000000000000002"
-]
+widget_order = [ "desktop-widget-0000000000000001", "desktop-widget-0000000000000002" ]
 
     [desktop_widgets.grid]
     cell_size = 16
@@ -115,6 +112,8 @@ widget_order = [
         showDayDisplay = true
 
 [dock]
+background_opacity = 0.0
+colorize_icons = true
 enabled = true
 position = "right"
 radius = 0
@@ -146,10 +145,13 @@ behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
     enabled = true
     timeout = 400.0
 
+[lockscreen]
+blurred_desktop = true
+
 [lockscreen_widgets]
-enabled = false
+enabled = true
 schema_version = 2
-widget_order = [ "lockscreen-login-box@eDP-1" ]
+widget_order = [ "lockscreen-login-box@eDP-1", "lockscreen-widget-0000000000000001" ]
 
     [lockscreen_widgets.grid]
     cell_size = 16
@@ -185,6 +187,22 @@ widget_order = [ "lockscreen-login-box@eDP-1" ]
         show_unlock_hint = true
         show_weather = true
 
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
+    box_height = 176.0
+    box_width = 560.0
+    cx = 1632.0
+    cy = 128.0
+    output = "eDP-1"
+    placement_height = 1200.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "nirusaki/clearclock:desktop"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000001.settings]
+        adaptiveColors = true
+        adaptiveGradients = true
+        background = false
+
 [osd.kinds]
 keyboard_backlight = false
 lock_keys = false
@@ -211,6 +229,7 @@ font_family = "Segoe UI"
 input_borders = false
 polkit_agent = true
 popup_borders = false
+screen_time_colorize_icons = true
 screen_time_enabled = true
 telemetry_enabled = true
 umbriel_audio_provider_enabled = true
@@ -218,6 +237,9 @@ umbriel_audio_provider_enabled = true
     [shell.launcher]
     compact = true
     layout = "simple"
+
+    [shell.mpris]
+    blacklist = [ "zen-browser" ]
 
     [shell.panel]
     clipboard_position = "bottom_right"
@@ -227,7 +249,7 @@ umbriel_audio_provider_enabled = true
 
     [shell.screen_corners]
     enabled = true
-    size = 14
+    size = 9
 
     [shell.screenshot]
     annotate = true
@@ -253,6 +275,7 @@ wallpaper_scheme = "m3-content"
     builtin_ids = [ "btop", "cava", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "luciole", "qt", "umbriel" ]
     community_ids = [
         "claude-code",
+        "sonora",
         "pywalfox",
         "zen-browser",
         "discord",
@@ -269,13 +292,13 @@ wallpaper_scheme = "m3-content"
 directory = "/home/pirate/Pictures/Wallpapers"
 
     [wallpaper.default]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-3q3j6y.jpg"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-7jmmyy.jpg"
 
     [wallpaper.last]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-3q3j6y.jpg"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-7jmmyy.jpg"
 
     [wallpaper.monitors.eDP-1]
-    path = "/home/pirate/Pictures/Wallpapers/wallhaven-3q3j6y.jpg"
+    path = "/home/pirate/Pictures/Wallpapers/wallhaven-7jmmyy.jpg"
 
 [widget.bar]
 enabled = false

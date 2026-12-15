@@ -17,7 +17,7 @@ hl.config (
                 range = 50
             },
             blur = {
-                enabled = true,
+                enabled = false,
                 size = 1,
                 passes = 0,
                 ignore_opacity = false,

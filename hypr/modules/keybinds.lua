@@ -23,6 +23,14 @@ end
 
 
 -- Window drag & resize
+
+hl.bind(mainMod .. "+ CTRL + left", hl.dsp.window.resize({ x = -100, y = 0, relative = true }))
+hl.bind(mainMod .. "+ CTRL + right", hl.dsp.window.resize({ x = 100, y = 0, relative = true }))
+hl.bind(mainMod .. "+ CTRL + down", hl.dsp.window.resize({ x = 0, y = -100, relative = true }))
+hl.bind(mainMod .. "+ CTRL + up", hl.dsp.window.resize({ x = 0, y = 100, relative = true }))
+
+
+
 -- 1. Using keyboard shortcuts + mouse movement
 hl.bind(mainMod .. "+ Z", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. "+ X",hl.dsp.window.resize(), {mouse = true})
@@ -60,7 +68,8 @@ hl.bind(mainMod .. " + a", layout_bind({
 
 
 hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
+
 
 
 -- Laptop multimedia keys for volume and LCD brightness
@@ -231,6 +240,42 @@ hl.bind("SUPER + SHIFT + J", function()
     hl.exec_scheduled_prop_refresh_immediately()
 end)
 
--- 4-finger vertical swipe gestures for workspace switching
-hl.gesture({ fingers = 4, direction = "down", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
-hl.gesture({ fingers = 4, direction = "up", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
+-- 3-finger vertical swipe gestures for workspace switching
+hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
+hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
+-- hl.gesture({fingers = 3, direction = "down", action="workspace"})
+hl.gesture({ fingers = 3, direction = "left", action = "scroll_move" })
+hl.gesture({fingers = 3, direction="right",action="scroll_move"})
+
+
+
+hl.bind("SUPER + space", function()
+    local window = hl.get_active_window()
+    if not window then return end
+
+    hl.dispatch(hl.dsp.window.cycle_next({
+        floating = not window.floating,
+        tiled = window.floating,
+    }))
+end, { description = "Switch focus between tiled and floating windows" })
+
+
+local function closeAllWindows()
+    local windows = hl.get_windows()
+
+    for _,w in pairs(windows) do
+        hl.dispatch(hl.dsp.window.close({ window = w }))
+    end
+end
+
+local function closeAllWindowsCurrentWorkspace()
+    local cws = hl.get_active_special_workspace() or hl.get_active_workspace()
+    local windows = hl.get_windows({ workspace = cws })
+
+    for _,w in pairs(windows) do
+        hl.dispatch(hl.dsp.window.close({ window = w }))
+    end
+end
+
+hl.bind("SUPER + BackSpace", closeAllWindowsCurrentWorkspace )
+hl.bind("SUPER + Shift+BackSpace", closeAllWindows )
