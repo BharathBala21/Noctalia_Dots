@@ -29,3 +29,10 @@ hl.config({
 hl.bind("SUPER + TAB", function()
     hl.plugin.scrolloverview.overview("toggle all")
 end)
+
+
+hl.gesture({
+    fingers = 4,
+    direction = "vertical",
+    action = hl.plugin.scrolloverview.overview("toggle all")
+})

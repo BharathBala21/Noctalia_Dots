@@ -24,8 +24,8 @@ order = [ "default", "soemthing" ]
     widget_spacing = 8
 
         [bar.default.dead_zone.actions]
-        scroll_down = "exec umbriel msg window-focus-right"
-        scroll_up = "exec umbriel msg window-focus-left"
+        scroll_down = "exec hyprctl dispatch 'hl.dsp.layout(\"focus r\")'"
+        scroll_up = "exec hyprctl dispatch 'hl.dsp.layout(\"focus l\")'"
 
         [[bar.default.capsule_group]]
         accordion = false
@@ -265,11 +265,9 @@ umbriel_audio_provider_enabled = true
 enabled = false
 
 [theme]
-builtin = "Gruvbox"
+builtin = "Rosé Pine"
 community_palette = "Paradise"
-mode = "dark"
 source = "wallpaper"
-wallpaper_scheme = "m3-content"
 
     [theme.templates]
     builtin_ids = [ "btop", "cava", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "luciole", "qt", "umbriel" ]
@@ -282,6 +280,7 @@ wallpaper_scheme = "m3-content"
         "obsidian",
         "vscode",
         "zed",
+        "steam",
         "fastfetch",
         "hyprtoolkit",
         "starship",

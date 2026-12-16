@@ -17,4 +17,4 @@ hl.window_rule({ match = { class = "steam", initial_title = "Friends List" }, fl
 hl.window_rule({match = {class = "kitty"}, scrolling_width = 0.5})
 
 -- blur only sonora
-hl.window_rule({match = {class = "negative:sonora"}, no_blur = true})
+-- hl.window_rule({match = {class = "negative:sonora"}, no_blur = true})

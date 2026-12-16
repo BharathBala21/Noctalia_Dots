@@ -6,18 +6,19 @@ hl.config (
             dim_strength = 0.25,
             shadow = {
                 enabled = true,
-                -- color = "rgba(00000040)",
-                color_inactive = "rgba(00000040)",
-                range = 5,
+                color = "rgba(00000050)",
+                -- color_inactive = "rgba(1a1a1aaf)",
+                range = 32,
                 -- sharp = true,
-                -- render_power = 10
+                render_power = 2,
+                -- offset = {100,1}
             },
             glow = {
                 enabled = false,
                 range = 50
             },
             blur = {
-                enabled = false,
+                enabled = true,
                 size = 1,
                 passes = 0,
                 ignore_opacity = false,

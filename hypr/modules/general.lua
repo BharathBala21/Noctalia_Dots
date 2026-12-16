@@ -21,11 +21,13 @@ hl.config({
         -- initial_workspace_tracking = 2
     },
 
-})
+    cursor = {
+        enable_hyprcursor = false,
+      no_warps = true
+    },
 
--- breeze_cursors is XCursor-only; disable hyprcursor so it doesn't fall back to a random hyprcursor theme
-hl.config({
-  cursor = {
-    enable_hyprcursor = false
-  },
+    gestures = {
+        workspace_swipe_invert = false
+    }
+
 })

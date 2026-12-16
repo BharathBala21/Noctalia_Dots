@@ -241,11 +241,17 @@ hl.bind("SUPER + SHIFT + J", function()
 end)
 
 -- 3-finger vertical swipe gestures for workspace switching
+--
+
 hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
 hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
--- hl.gesture({fingers = 3, direction = "down", action="workspace"})
+
+
+-- hl.gesture({fingers = 3, direction = "vertical", action="workspace"})
 hl.gesture({ fingers = 3, direction = "left", action = "scroll_move" })
-hl.gesture({fingers = 3, direction="right",action="scroll_move"})
+hl.gesture({ fingers = 3, direction = "right", action = "scroll_move" })
+
+
 
 
 
@@ -279,3 +285,6 @@ end
 
 hl.bind("SUPER + BackSpace", closeAllWindowsCurrentWorkspace )
 hl.bind("SUPER + Shift+BackSpace", closeAllWindows )
+
+
+local volume_gesture = function(change) hl.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ " .. math.abs(change) .. "%" .. (change<0 and "-" or "+")) end
